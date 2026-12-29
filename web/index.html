@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';">
+  <title>Orbit402 — Delegated-Escrow AI Agent Payment Firewall on Stellar Soroban</title>
+  <meta name="description" content="Orbit402 enforces hard on-chain spending rails, recipient allowlists, replay protection, and instant kill-switches for AI agents paying HTTP-402 invoices on Stellar Soroban.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Layer 0: Full-bleed Cinema V5 deep-space orbital backdrop -->
+  <div class="cosmos-backdrop" aria-hidden="true">
+    <img src="assets/orbit-cosmos.jpg" alt="" class="cosmos-image">
+    <canvas id="starfield-canvas" class="cosmos-canvas"></canvas>
+    <div class="cosmos-vignette"></div>
+    <div class="cinema-grain"></div>
+  </div>
+
+  <div class="page-shell">
+    <!-- Borderless floating navigation -->
+    <header class="topbar">
+      <a href="#top" class="brand" aria-label="Orbit402 home">
+        <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="1.25" stroke-opacity="0.35"/>
+          <ellipse cx="18" cy="18" rx="16" ry="6.2" transform="rotate(-24 18 18)" stroke="url(#goldRing)" stroke-width="1.4"/>
+          <circle cx="18" cy="18" r="3.4" fill="currentColor"/>
+          <defs>
+            <linearGradient id="goldRing" x1="2" y1="12" x2="34" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#F6E3B0"/>
+              <stop offset="55%" stop-color="#DFBA70"/>
+              <stop offset="100%" stop-color="#8A6E38" stop-opacity="0.4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-word">ORBIT<span class="brand-num">402</span></span>
+      </a>
+
+      <nav class="topbar-nav" aria-label="Primary sections">
+        <a href="#console" class="nav-link">Console</a>
+        <a href="#events" class="nav-link">Ledger Events</a>
+        <a href="#network" class="nav-link">Testnet</a>
+        <a href="#contract" class="nav-link">Contract</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="mode-switch" role="group" aria-label="Runtime mode">
+          <button type="button" id="mode-sandbox-btn" class="mode-pill is-active">Sandbox</button>
+          <button type="button" id="mode-testnet-btn" class="mode-pill">Testnet</button>
+        </div>
+        <button type="button" id="connect-wallet-btn" class="btn btn-ghost btn-sm">Connect Freighter</button>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Borderless Hero -->
+      <section class="hero">
+        <p class="eyebrow">STELLAR SOROBAN &nbsp;&middot;&nbsp; HTTP-402 PAYMENT FIREWALL &nbsp;&middot;&nbsp; FULL ORBIT 2026</p>
+        <h1 class="hero-title">Autonomous spend.<br><span class="hero-title-accent">Sovereign custody.</span></h1>
+        <p class="hero-copy">
+          Give AI agents bounded USDC or XLM escrow vaults enforced atomically by a Soroban smart contract.
+          Your master key never leaves custody. Every invoice passes allowlist, replay, per-transaction,
+          fixed daily-cap, expiry, and instant kill-switch checks on-chain.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#console" class="btn btn-platinum">Launch Interactive Console</a>
+          <a href="#contract" class="btn btn-gold">Inspect Firewall Rules</a>
+          <button type="button" id="hero-reset-btn" class="btn btn-ghost">Reset Sandbox State</button>
+        </div>
+
+        <div class="hero-status-line" id="runtime-banner" role="status" aria-live="polite">
+          <span class="status-dot" id="runtime-dot"></span>
+          <span id="runtime-text">LOCAL POLICY SIMULATOR &mdash; Seven policy gates, two-decimal amounts. No transactions are signed or submitted.</span>
+        </div>
+
+        <div class="hairline-divider"></div>
+
+        <!-- Borderless KPI Telemetry Strip -->
+        <div class="kpi-strip" aria-label="Active vault telemetry">
+          <div class="kpi-item">
+            <span class="kpi-label">Escrowed Balance</span>
+            <span class="kpi-value" id="kpi-balance">200.00 <small id="kpi-token-unit">USDC</small></span>
+            <span class="kpi-sub" id="kpi-vault-state">Status: Active</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Daily Cap Consumed</span>
+            <span class="kpi-value" id="kpi-daily">0.00 <small id="kpi-daily-cap">/ 50.00</small></span>
+            <span class="kpi-sub" id="kpi-ledger">Ledger 1,000 &middot; Day 0</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Payments Blocked</span>
+            <span class="kpi-value kpi-value-gold" id="kpi-blocked">0</span>
+            <span class="kpi-sub" id="kpi-saved">0.00 prevented</span>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Replay Locks</span>
+            <span class="kpi-value" id="kpi-replays">0</span>
+            <span class="kpi-sub" id="kpi-expiry">Expires ledger 52,840</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Interactive Console -->
+      <section id="console" class="console-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">INTERACTIVE SANDBOX &nbsp;&middot;&nbsp; TWO-PLANE CUSTODY</p>
+            <h2 class="section-title">Owner Policy Plane &amp; Agent Payment Plane</h2>
+          </div>
+          <div class="agent-tabs" role="tablist" aria-label="Select isolated agent vault">
+            <button type="button" role="tab" aria-selected="true" class="agent-tab is-active" data-agent="research">Research Agent</button>
+            <button type="button" role="tab" aria-selected="false" class="agent-tab" data-agent="devops">DevOps Agent</button>
+          </div>
+        </div>
+
+        <div class="console-grid">
+          <!-- LEFT: Owner Policy Builder -->
+          <article class="glass-panel" aria-labelledby="policy-heading">
+            <div class="panel-header">
+              <div>
+                <p class="panel-eyebrow">OWNER AUTHORITY &nbsp;&middot;&nbsp; <span id="owner-addr-short">GOWN...7Q4M</span></p>
+                <h3 id="policy-heading" class="panel-title">Vault Policy Builder</h3>
+              </div>
+              <span class="state-badge" id="vault-badge">ACTIVE</span>
+            </div>
+
+            <div class="panel-row split-row">
+              <div class="field-group">
+                <label class="field-label" for="asset-select">Escrow Asset (SEP-41 · Immutable)</label>
+                <select id="asset-select" class="glass-input" disabled aria-label="Immutable SEP-41 escrow asset">
+                  <option value="USDC">USDC (Testnet SAC)</option>
+                  <option value="XLM">XLM (Native SAC)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="agent-addr-display">Agent Signer Address</label>
+                <input id="agent-addr-display" class="glass-input mono" type="text" readonly value="">
+              </div>
+            </div>
+
+            <!-- Policy sliders -->
+            <div class="slider-block">
+              <div class="slider-head">
+                <label class="field-label" for="max-tx-range">Max Per Transaction</label>
+                <span class="slider-val" id="max-tx-val">25.00 USDC</span>
+              </div>
+              <input id="max-tx-range" type="range" min="1" max="100" step="1" value="25" class="gold-range">
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-head">
+                <label class="field-label" for="daily-limit-range">Fixed Daily Limit (17,280 ledgers)</label>
+                <span class="slider-val" id="daily-limit-val">50.00 USDC</span>
+              </div>
+              <input id="daily-limit-range" type="range" min="5" max="250" step="5" value="50" class="gold-range">
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-head">
+                <label class="field-label" for="expiry-range">Vault Expiry Horizon</label>
+                <span class="slider-val" id="expiry-val">+3 days (52,840)</span>
+              </div>
+              <input id="expiry-range" type="range" min="1" max="14" step="1" value="3" class="gold-range">
+            </div>
+
+            <div class="policy-apply-row">
+              <button type="button" id="apply-policy-btn" class="btn btn-gold btn-sm">Commit update_policy()</button>
+              <button type="button" id="advance-day-btn" class="btn btn-ghost btn-sm">Advance +1 Day</button>
+              <button type="button" id="expire-vault-btn" class="btn btn-ghost btn-sm">Jump Past Expiry</button>
+            </div>
+
+            <div class="hairline-divider hairline-compact"></div>
+
+            <!-- Recipient Allowlist -->
+            <div class="allowlist-section">
+              <div class="slider-head">
+                <span class="field-label">Allowed Recipients Allowlist (<span id="allowlist-count">2</span> / 32)</span>
+              </div>
+              <div id="allowlist-items" class="allowlist-list"></div>
+              <div class="allowlist-add">
+                <input id="custom-recipient-label" type="text" class="glass-input" placeholder="Vendor label (optional)">
+                <input id="custom-recipient-addr" type="text" class="glass-input mono" placeholder="G... or C... address">
+                <button type="button" id="add-recipient-btn" class="btn btn-ghost btn-sm">Add</button>
+              </div>
+            </div>
+
+            <div class="hairline-divider hairline-compact"></div>
+
+            <!-- Custody & Kill-Switch Controls -->
+            <div class="owner-controls">
+              <button type="button" id="deposit-btn" class="btn btn-ghost btn-sm">Deposit +50</button>
+              <button type="button" id="withdraw-btn" class="btn btn-ghost btn-sm">Withdraw All</button>
+              <button type="button" id="freeze-btn" class="btn btn-kill btn-sm">Freeze Vault (Kill-Switch)</button>
+            </div>
+          </article>
+
+          <!-- RIGHT: AI Agent HTTP-402 Invoice Simulator -->
+          <article class="glass-panel" aria-labelledby="agent-heading">
+            <div class="panel-header">
+              <div>
+                <p class="panel-eyebrow">AGENT SIGNER &nbsp;&middot;&nbsp; <span id="execution-mode-label">AUDIT EVENT MODE</span></p>
+                <h3 id="agent-heading" class="panel-title">HTTP-402 Invoice Simulator</h3>
+              </div>
+              <span class="tiny-meta mono" id="horizon-badge">OFFLINE SANDBOX</span>
+            </div>
+
+            <!-- Fluid Balance & Daily Cap Bars -->
+            <div class="meter-group">
+              <div class="meter-row">
+                <div class="meter-head">
+                  <span>Vault Escrow Remaining</span>
+                  <span class="mono" id="meter-balance-text">200.00 / 200.00 USDC</span>
+                </div>
+                <div class="meter-track"><div class="meter-fill meter-fill-platinum" id="meter-balance-bar"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head">
+                  <span>Current Ledger Day Spend</span>
+                  <span class="mono" id="meter-daily-text">0.00 / 50.00 USDC</span>
+                </div>
+                <div class="meter-track"><div class="meter-fill meter-fill-gold" id="meter-daily-bar"></div></div>
+              </div>
+            </div>
+
+            <!-- One-click Demo Scenarios -->
+            <div class="scenario-section">
+              <span class="field-label">10-Second Firewall Drills</span>
+              <div class="scenario-grid">
+                <button type="button" class="scenario-btn" id="scen-valid">
+                  <span class="scen-tag tag-allow">ALLOW</span>
+                  <span class="scen-name">Valid API Call (12.00)</span>
+                </button>
+                <button type="button" class="scenario-btn" id="scen-pertx">
+                  <span class="scen-tag tag-block">BLOCK</span>
+                  <span class="scen-name">Over Per-Tx Cap (32.00)</span>
+                </button>
+                <button type="button" class="scenario-btn" id="scen-rogue">
+                  <span class="scen-tag tag-block">BLOCK</span>
+                  <span class="scen-name">Rogue Recipient (8.00)</span>
+                </button>
+                <button type="button" class="scenario-btn" id="scen-replay">
+                  <span class="scen-tag tag-block">BLOCK</span>
+                  <span class="scen-name">Replay Last Invoice</span>
+                </button>
+                <button type="button" class="scenario-btn" id="scen-daily">
+                  <span class="scen-tag tag-block">BLOCK</span>
+                  <span class="scen-name">Breach Daily Cap</span>
+                </button>
+                <button type="button" class="scenario-btn" id="scen-freeze-test">
+                  <span class="scen-tag tag-block">BLOCK</span>
+                  <span class="scen-name">Kill-Switch Test</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hairline-divider hairline-compact"></div>
+
+            <!-- Custom Invoice Form -->
+            <form id="invoice-form" class="invoice-form" novalidate>
+              <div class="panel-row split-row">
+                <div class="field-group">
+                  <label class="field-label" for="invoice-recipient">Invoice Recipient</label>
+                  <select id="invoice-recipient" class="glass-input"></select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="invoice-amount">Amount</label>
+                  <input id="invoice-amount" type="number" step="0.01" min="0.01" value="12.00" class="glass-input mono">
+                </div>
+              </div>
+
+              <div class="panel-row split-row">
+                <div class="field-group">
+                  <label class="field-label" for="invoice-hash">Invoice Hash (BytesN&lt;32&gt;)</label>
+                  <input id="invoice-hash" type="text" class="glass-input mono" value="">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="contract-fn-select">Soroban Entrypoint</label>
+                  <select id="contract-fn-select" class="glass-input">
+                    <option value="pay_invoice">pay_invoice (emit PolicyBlocked)</option>
+                    <option value="pay_invoice_strict">pay_invoice_strict (revert Err)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="invoice-actions">
+                <button type="submit" class="btn btn-platinum">Simulate Agent Payment</button>
+                <button type="button" id="gen-hash-btn" class="btn btn-ghost btn-sm">New Hash</button>
+                <button type="button" id="reuse-hash-btn" class="btn btn-ghost btn-sm">Reuse Last</button>
+              </div>
+            </form>
+
+            <!-- Live HTTP-402 Handshake Readout -->
+            <div class="response-readout" id="http402-readout" aria-live="polite">
+              <div class="readout-head">
+                <span class="field-label">Latest Firewall Decision</span>
+                <span class="readout-status" id="readout-status">READY</span>
+              </div>
+              <pre class="readout-code mono" id="readout-code">HTTP/1.1 402 Payment Required
+X-Orbit-Network: stellar-testnet-sandbox
+X-Orbit-Entrypoint: OrbitFirewall::pay_invoice
+Awaiting a simulated invoice...</pre>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Local demonstration events -->
+      <section id="events" class="events-section">
+        <div class="hairline-divider"></div>
+        <div class="section-head section-head-tight">
+          <div>
+            <p class="eyebrow">SOROBAN #[contractevent] TELEMETRY</p>
+            <h2 class="section-title">Simulated Contract Events</h2>
+          </div>
+          <div class="events-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filter events">
+              <button type="button" class="filter-pill is-active" data-filter="ALL">All</button>
+              <button type="button" class="filter-pill" data-filter="PaymentExecuted">Executed</button>
+              <button type="button" class="filter-pill" data-filter="PolicyBlocked">Blocked</button>
+              <button type="button" class="filter-pill" data-filter="ADMIN">Admin</button>
+            </div>
+            <button type="button" id="export-log-btn" class="btn btn-ghost btn-sm">Export JSON</button>
+          </div>
+        </div>
+
+        <div class="event-table-wrap">
+          <table class="event-table">
+            <thead>
+              <tr>
+                <th>Ledger</th>
+                <th>Event</th>
+                <th>Agent</th>
+                <th>Recipient</th>
+                <th>Amount</th>
+                <th>Outcome</th>
+                <th>Invoice Hash</th>
+              </tr>
+            </thead>
+            <tbody id="event-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Live Stellar Testnet & Freighter Connector -->
+      <section id="network" class="network-section">
+        <div class="hairline-divider"></div>
+        <div class="section-head section-head-tight">
+          <div>
+            <p class="eyebrow">LIVE STELLAR TESTNET &nbsp;&middot;&nbsp; HORIZON &amp; FREIGHTER</p>
+            <h2 class="section-title">Connect Real Testnet Infrastructure</h2>
+          </div>
+          <span class="tiny-meta mono" id="wallet-status-label">Freighter: Not connected</span>
+        </div>
+
+        <div class="network-grid">
+          <div class="net-col">
+            <label class="field-label" for="contract-id-input">Deployed OrbitFirewall Contract ID</label>
+            <div class="inline-action">
+              <input id="contract-id-input" type="text" class="glass-input mono" value="CBA7RYBUX2FEWMRR2CW5KMXTTD4OBCR6CRPLDPHRIYTR4LASP3VNERP5" placeholder="C... (56-char Soroban Contract ID)">
+              <button type="button" id="query-contract-events-btn" class="btn btn-gold btn-sm">Query RPC Events</button>
+            </div>
+            <p class="net-note" id="contract-rpc-result">Paste a Testnet Contract ID (<code>C...</code>) to fetch live Soroban RPC <code>getEvents</code> from <code>soroban-testnet.stellar.org</code> and populate the CLI command below.</p>
+          </div>
+
+          <div class="net-col">
+            <label class="field-label" for="horizon-pubkey-input">Inspect Testnet Account Balance</label>
+            <div class="inline-action">
+              <input id="horizon-pubkey-input" type="text" class="glass-input mono" placeholder="G... Stellar Testnet public key">
+              <button type="button" id="fetch-account-btn" class="btn btn-gold btn-sm">Query Horizon</button>
+            </div>
+            <div class="inline-action-secondary">
+              <button type="button" id="fetch-ledger-btn" class="btn btn-ghost btn-sm">Ping Testnet Latest Ledger</button>
+              <span class="tiny-meta mono" id="testnet-ledger-result">Idle</span>
+            </div>
+            <p class="net-note" id="horizon-account-result">Direct read-only query to <code>horizon-testnet.stellar.org</code>. Sandbox stays active if offline.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contract Architecture & Deterministic Rules -->
+      <section id="contract" class="contract-section">
+        <div class="hairline-divider"></div>
+        <div class="section-head section-head-tight">
+          <div>
+            <p class="eyebrow">RUST SOROBAN SDK 30.1.0 &nbsp;&middot;&nbsp; wasm32v1-none</p>
+            <h2 class="section-title">Deterministic 7-Gate Policy Pipeline</h2>
+          </div>
+          <span class="tiny-meta mono">contracts/orbit_firewall/src/lib.rs</span>
+        </div>
+
+        <div class="rules-grid">
+          <div class="rule-item">
+            <span class="rule-num">01</span>
+            <h4>VaultFrozen</h4>
+            <p>Instant owner kill-switch halts all agent spend immediately while leaving owner withdrawal open.</p>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">02</span>
+            <h4>VaultExpired</h4>
+            <p>Enforces <code>ledger &lt; expiry_ledger</code>. Expired vaults stop agent payouts automatically with zero cron.</p>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">03</span>
+            <h4>RecipientNotAllowed</h4>
+            <p>Strict allowlist of approved vendor/API addresses (capped at 32 entries for bounded Soroban footprints).</p>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">04</span>
+            <h4>InvoiceReplay</h4>
+            <p>Each owner and agent pair can settle a given <code>BytesN&lt;32&gt;</code> invoice identifier only once.</p>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">05</span>
+            <h4>ExceedsPerTxLimit</h4>
+            <p>Single-invoice ceiling caps blast radius even if an agent prompt is hijacked or misprices a request.</p>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">06</span>
+            <h4>ExceedsDailyLimit</h4>
+            <p>A fixed ledger-day bucket (<code>sequence / 17_280</code>) resets at each boundary, about every 24 hours.</p>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">07</span>
+            <h4>InsufficientBalance</h4>
+            <p>Per-vault accounting prevents cross-vault drain; Checks-Effects-Interactions before token transfer.</p>
+          </div>
+          <div class="rule-item rule-item-highlight">
+            <span class="rule-num">WHY</span>
+            <h4>Audit Events That Survive Denial</h4>
+            <p>Returning <code>Err</code> on Soroban rolls back emitted events. <code>pay_invoice</code> returns <code>PaymentOutcome::Blocked</code> with zero token movement so <code>PolicyBlocked</code> persists on-chain.</p>
+          </div>
+        </div>
+
+        <div class="deploy-strip">
+          <div class="deploy-head">
+            <span class="field-label">Testnet Deployment Command (Stellar CLI v30)</span>
+            <button type="button" id="copy-deploy-btn" class="btn btn-ghost btn-sm">Copy Command</button>
+          </div>
+          <pre class="deploy-code mono" id="deploy-cmd">stellar contract build --locked --out-dir target/orbit402 && stellar contract deploy --wasm target/orbit402/orbit_firewall.wasm --source-account owner --network testnet --alias orbit402</pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="hairline-divider"></div>
+      <div class="footer-inner">
+        <span>ORBIT402 &nbsp;&middot;&nbsp; MIT Open-Source &nbsp;&middot;&nbsp; Stellar Hacks: Full Orbit 2026</span>
+        <span>Zero External CDNs &nbsp;&middot;&nbsp; Soroban SDK 30.1.0 &nbsp;&middot;&nbsp; SEP-41 Compatible</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

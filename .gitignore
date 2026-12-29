@@ -1,0 +1,12 @@
+/target
+**/*.rs.bk
+.stellar
+.env
+.env.*
+node_modules
+__pycache__
+*.pyc
+qa/*.tmp.*
+
+HANDOFF.md
+
